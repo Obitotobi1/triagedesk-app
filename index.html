@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TriageDesk | a public inbox sorted by validators</title>
+<meta name="description" content="Open an inbox for your project. GenLayer validators sort every ticket into BUG, FEATURE, QUESTION or SPAM.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315122a'/%3E%3Cpath d='M14 22h36v8H14zM14 34h24v8H14z' fill='%23a99cff'/%3E%3Ccircle cx='47' cy='41' r='7' fill='%236fe3b6'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#0d0b16;--panel:#15122a;--line:#2d2852;--text:#f1eefc;--mute:#a79fc9;--violet:#a99cff;--amber:#f7c55e;--green:#6fe3b6;--pink:#ff9bbf;--red:#ff6b6b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif}
+a{color:var(--violet)}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:38px;height:38px;border-radius:10px;background:var(--panel);display:grid;place-items:center;border:1px solid var(--line)}
+h1{font-size:22px;margin:0}
+.tag{color:var(--mute);font-size:14px}
+main{max-width:1060px;margin:0 auto;padding:20px 16px 60px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+h2{font-size:18px;margin:0 0 10px}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+input,textarea{width:100%;background:#0f0d1e;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit}
+textarea{min-height:84px;resize:vertical}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--violet);outline-offset:1px}
+button{background:var(--violet);color:#120e2a;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+button.small{padding:6px 12px;font-size:14px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:300px 1fr;gap:16px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.desk{display:block;width:100%;text-align:left;background:#0f0d1e;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-weight:600}
+.desk.on{border-color:var(--violet)}
+.desk small{display:block;color:var(--mute);font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;background:#0f0d1e;color:var(--text);font-weight:600}
+.chip.on{border-color:var(--violet);color:var(--violet)}
+.t{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;background:#0f0d1e}
+.t p{margin:0 0 8px;overflow-wrap:anywhere}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;letter-spacing:.5px}
+.p-NEW{background:#2d2852;color:var(--text)}.p-BUG{background:#5a1f2b;color:var(--pink)}
+.p-FEATURE{background:#1f3d5a;color:#8fd0ff}.p-QUESTION{background:#4a3d12;color:var(--amber)}.p-SPAM{background:#2a2a2a;color:#bbb}
+.ev{color:var(--mute);font-size:14px}
+.muted{color:var(--mute)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#log{font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;max-height:220px;overflow:auto}
+#log .e{border-left:3px solid var(--line);padding:2px 0 2px 10px;margin:6px 0}
+#log .e.ok{border-color:var(--green)}#log .e.err{border-color:var(--red)}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1d1940;border:1px solid var(--violet);padding:10px 16px;border-radius:10px;max-width:92vw;display:none;z-index:9}
+#toast.err{border-color:var(--red)}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 64 64"><path d="M10 18h44v10H10zM10 34h28v10H10z" fill="#a99cff"/><circle cx="48" cy="40" r="9" fill="#6fe3b6"/></svg></div>
+    <div><h1>TriageDesk</h1><div class="tag">A public inbox. Validators sort every ticket.</div></div>
+  </div>
+  <div class="row"><span id="who" class="muted">Not connected</span><button id="connect">Connect wallet</button></div>
+</header>
+<main>
+  <div class="card">
+    <h2>How it works</h2>
+    <p class="muted" style="margin:0">Open a desk for your project. Anyone can send a ticket. Press <b>Sort</b> and GenLayer validators read it, agree on a category (BUG, FEATURE, QUESTION or SPAM) and must quote a phrase from the ticket as proof. If they can't, the ticket stays NEW and can be tried again.</p>
+    <label for="contract">Contract address (GenLayer Studio, GenVM v0.4)</label>
+    <div class="row"><input id="contract" spellcheck="false" style="flex:1;min-width:260px"><button class="ghost small" id="saveAddr">Use this address</button></div>
+  </div>
+
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2>Desks</h2>
+        <div id="desks" class="muted">Loading…</div>
+        <button class="ghost small" id="refresh" style="margin-top:6px">Refresh</button>
+      </div>
+      <div class="card">
+        <h2>Open a new desk</h2>
+        <label for="dname">Name (3-60)</label><input id="dname" maxlength="60" placeholder="My App">
+        <label for="dabout">What is it about? (10-300)</label><textarea id="dabout" maxlength="300" placeholder="Bugs and ideas for my app"></textarea>
+        <button id="mkdesk" style="margin-top:10px">Create desk</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="card" id="deskCard">
+        <h2 id="dtitle">Pick a desk</h2>
+        <div id="dabout2" class="muted"></div>
+        <div id="counts" class="chips"></div>
+        <div id="tickets"></div>
+      </div>
+      <div class="card" id="submitCard" style="display:none">
+        <h2>Send a ticket</h2>
+        <label for="ttext">Your ticket (10-400 characters, 3 per wallet per desk)</label>
+        <textarea id="ttext" maxlength="400" placeholder="The login button does nothing when I click it on my phone"></textarea>
+        <div class="row" style="margin-top:10px"><button id="sendt">Submit ticket</button><button id="closeDesk" class="ghost" style="display:none">Close this desk</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card"><h2>Activity</h2><div id="log" class="muted">Nothing yet.</div></div>
+</main>
+<div id="toast" role="status"></div>
+
+<script type="module">
+const DEFAULT_CONTRACT = "0x565b939685b2Eee890a50bE892cda6d5dB0191B8";
+const CATS = ["NEW","BUG","FEATURE","QUESTION","SPAM"];
+const SDK = [
+  ["https://esm.sh/genlayer-js@^2.0.0","https://esm.sh/genlayer-js@^2.0.0/chains","https://esm.sh/genlayer-js@^2.0.0/types"],
+  ["https://esm.sh/genlayer-js@2","https://esm.sh/genlayer-js@2/chains","https://esm.sh/genlayer-js@2/types"],
+  ["https://esm.sh/genlayer-js","https://esm.sh/genlayer-js/chains","https://esm.sh/genlayer-js/types"]
+];
+const $ = id => document.getElementById(id);
+const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
+let sdk, rclient, wclient, account = "", selected = 0, busy = false, desks = [];
+
+function el(tag, props = {}, ...kids){
+  const n = document.createElement(tag);
+  for(const [k,v] of Object.entries(props)){ if(k==="class") n.className=v; else if(k.startsWith("on")) n.addEventListener(k.slice(2),v); else n.setAttribute(k,v); }
+  for(const kid of kids){ n.append(kid instanceof Node ? kid : document.createTextNode(String(kid))); }
+  return n;
+}
+const msg = e => String((e && (e.shortMessage || e.message)) || e).slice(0,260);
+const short = h => h ? String(h).slice(0,10)+"…" : "";
+const addr = () => $("contract").value.trim();
+function toast(t, kind){ const n=$("toast"); n.textContent=t; n.className = kind==="err"?"err":""; n.style.display="block"; clearTimeout(toast.t); toast.t=setTimeout(()=>n.style.display="none",5200); }
+
+function logStart(label){
+  const box = $("log"); if(box.classList.contains("muted")){ box.textContent=""; box.classList.remove("muted"); }
+  const e = el("div",{class:"e"}, el("b",{},label)); box.prepend(e); return e;
+}
+function step(e, t){ e.append(el("div",{},t)); }
+function done(e, t, ok){ e.classList.add(ok?"ok":"err"); e.append(el("div",{},t)); }
+
+async function loadSdk(){
+  if(sdk) return sdk;
+  let last;
+  for(const [a,b,c] of SDK){
+    try{
+      const [core,chains,types] = await Promise.all([import(a),import(b),import(c)]);
+      sdk = { createClient: core.createClient, chain: chains.studionet, TS: types.TransactionStatus, ER: types.ExecutionResult };
+      return sdk;
+    }catch(e){ last = e; }
+  }
+  throw new Error("Could not load the GenLayer SDK: "+msg(last));
+}
+async function readClient(){
+  if(rclient) return rclient;
+  const s = await loadSdk(); rclient = s.createClient({ chain: s.chain }); return rclient;
+}
+async function readRaw(fn, args = []){
+  const c = await readClient();
+  return c.readContract({ address: addr(), functionName: fn, args });
+}
+async function readJSON(fn, args = []){
+  const r = await readRaw(fn, args);
+  if(typeof r === "string"){ try{ return JSON.parse(r); }catch(e){ return r; } }
+  return r;
+}
+
+async function connect(){
+  try{
+    if(!window.ethereum){ toast("No wallet found. Install MetaMask first.","err"); return; }
+    const s = await loadSdk();
+    const accts = await window.ethereum.request({ method:"eth_requestAccounts" });
+    account = accts[0];
+    wclient = s.createClient({ chain: s.chain, account, provider: window.ethereum });
+    if(typeof wclient.connect === "function") await wclient.connect("studionet");
+    $("who").textContent = account.slice(0,6)+"…"+account.slice(-4);
+    $("connect").textContent = "Connected";
+    if(selected) await openDesk(selected);
+  }catch(e){ toast("Could not connect: "+msg(e),"err"); }
+}
+
+// Send a write. Success is only claimed after the change is read back from the contract.
+async function send(label, fn, args, probe){
+  if(!account || !wclient){ toast("Connect your wallet first.","err"); return false; }
+  if(busy){ toast("Wait for the current action to finish.","err"); return false; }
+  busy = true; setBusy(true);
+  const e = logStart(label);
+  try{
+    const s = await loadSdk();
+    let fees;
+    if(typeof wclient.estimateTransactionFeesForWrite === "function"){
+      try{
+        const est = await wclient.estimateTransactionFeesForWrite({ account, address: addr(), functionName: fn, args, value: 0n });
+        fees = { distribution: est.distribution, feeValue: est.feeValue };
+      }catch(err){ step(e,"Could not estimate the fee, trying without one: "+msg(err)); }
+    }
+    step(e,"Confirm in your wallet…");
+    const hash = await wclient.writeContract({ address: addr(), functionName: fn, args, value: 0n, ...(fees ? { fees } : {}) });
+    step(e,"Sent "+short(hash)+". Waiting for validators (sorting can take a minute)…");
+    const rc = await (await readClient()).waitForTransactionReceipt({ hash, status: s.TS.ACCEPTED, retries: 200, interval: 3000 });
+    const res = rc && rc.txExecutionResultName;
+    if(res && s.ER && res === s.ER.FINISHED_WITH_ERROR){
+      done(e,"The contract refused this action (for example a limit was reached, or you are not the owner). Nothing changed.", false);
+      toast(label+": refused by the contract.","err"); return false;
+    }
+    step(e,"Accepted. Checking the result on-chain…");
+    const p = await probe();
+    done(e, p.note, p.ok); toast(p.ok ? label+": done." : label+": "+p.note, p.ok ? "" : "err");
+    return p.ok;
+  }catch(err){
+    done(e,"Failed: "+msg(err), false); toast(label+" failed: "+msg(err),"err"); return false;
+  }finally{ busy = false; setBusy(false); try{ await refreshAll(); }catch(e2){} }
+}
+function setBusy(b){ document.querySelectorAll("button").forEach(x => { if(x.id!=="connect") x.disabled = b; }); }
+
+async function refreshDesks(){
+  const box = $("desks");
+  try{
+    const list = await readJSON("get_recent_desks",[20n]);
+    desks = Array.isArray(list) ? list : [];
+    box.textContent = "";
+    if(!desks.length){ box.textContent = "No desks yet. Open the first one."; return; }
+    for(const d of desks){
+      const b = el("button",{class:"desk"+(d.id===selected?" on":""),onclick:()=>openDesk(d.id)}, d.name, el("small",{}, `#${d.id} · ${d.tickets} ticket${d.tickets===1?"":"s"} · ${d.open?"open":"closed"}`));
+      box.append(b);
+    }
+  }catch(err){ box.textContent = "Could not read the contract: "+msg(err); }
+}
+
+async function openDesk(id){
+  selected = id;
+  try{
+    const d = await readJSON("get_desk",[BigInt(id)]);
+    const counts = await readJSON("get_counts",[BigInt(id)]);
+    $("dtitle").textContent = d.name + (d.open ? "" : " (closed)");
+    $("dabout2").textContent = d.about;
+    const cbox = $("counts"); cbox.textContent = "";
+    for(const c of CATS) cbox.append(el("span",{class:"chip"}, `${c}: ${counts[c] ?? 0}`));
+    const tbox = $("tickets"); tbox.textContent = "";
+    let total = 0;
+    for(const c of CATS){
+      const q = await readJSON("get_queue",[BigInt(id), c]);
+      for(const t of (Array.isArray(q)?q:[])){
+        total++;
+        const row = el("div",{class:"t"}, el("p",{}, t.text),
+          el("div",{class:"row"}, el("span",{class:"pill p-"+c}, c), t.evidence ? el("span",{class:"ev"}, `evidence: “${t.evidence}”`) : ""));
+        if(c==="NEW" && d.open !== undefined){
+          row.querySelector(".row").append(el("button",{class:"small ghost",onclick:()=>sortTicket(t.id)}, "Sort with validators"));
+        }
+        tbox.append(row);
+      }
+    }
+    if(!total) tbox.append(el("div",{class:"muted"}, "No tickets yet."));
+    $("submitCard").style.display = d.open ? "block" : "none";
+    const mine = account && d.owner && d.owner.toLowerCase() === account.toLowerCase();
+    $("closeDesk").style.display = (mine && d.open) ? "inline-block" : "none";
+    await refreshDesks();
+  }catch(err){ toast("Could not open the desk: "+msg(err),"err"); }
+}
+const refreshAll = async () => { await refreshDesks(); if(selected) await openDesk(selected); };
+
+async function ownerDeskCount(){ const l = await readJSON("get_desks_by_owner",[account]); return Array.isArray(l)?l.length:0; }
+async function deskTicketTotal(id){ const c = await readJSON("get_counts",[BigInt(id)]); return CATS.reduce((a,k)=>a+(c[k]||0),0); }
+
+$("mkdesk").addEventListener("click", async () => {
+  const name = $("dname").value.trim(), about = $("dabout").value.trim();
+  if(name.length<3||name.length>60){ toast("Name must be 3-60 characters.","err"); return; }
+  if(about.length<10||about.length>300){ toast("About must be 10-300 characters.","err"); return; }
+  if(!account){ toast("Connect your wallet first.","err"); return; }
+  const before = await ownerDeskCount().catch(()=>0);
+  const ok = await send("Create desk","create_desk",[name,about], async()=>{
+    const after = await ownerDeskCount();
+    return after>before ? {ok:true,note:"Desk created."} : {ok:false,note:"The transaction was accepted but no new desk was stored."};
+  });
+  if(ok){ $("dname").value=""; $("dabout").value=""; }
+});
+$("sendt").addEventListener("click", async () => {
+  const text = $("ttext").value.trim();
+  if(!selected){ toast("Pick a desk first.","err"); return; }
+  if(text.length<10||text.length>400){ toast("A ticket must be 10-400 characters.","err"); return; }
+  const before = await deskTicketTotal(selected).catch(()=>0);
+  const ok = await send("Submit ticket","submit_ticket",[BigInt(selected),text], async()=>{
+    const after = await deskTicketTotal(selected);
+    return after>before ? {ok:true,note:"Ticket stored as NEW. Press “Sort with validators” to have it sorted."} : {ok:false,note:"The transaction was accepted but the ticket was not stored."};
+  });
+  if(ok) $("ttext").value="";
+});
+async function sortTicket(id){
+  await send("Sort ticket #"+id,"triage",[BigInt(id)], async()=>{
+    const c = await readRaw("ticket_category",[BigInt(id)]);
+    const cat = String(c).replace(/"/g,"");
+    return cat && cat!=="NEW"
+      ? {ok:true,note:"Validators sorted it as "+cat+"."}
+      : {ok:false,note:"Validators could not back a category with a quote from the ticket, so it stays NEW. You can try again."};
+  });
+}
+$("closeDesk").addEventListener("click", async () => {
+  await send("Close desk","close_desk",[BigInt(selected)], async()=>{
+    const d = await readJSON("get_desk",[BigInt(selected)]);
+    return d && d.open===false ? {ok:true,note:"Desk closed."} : {ok:false,note:"The desk is still open."};
+  });
+});
+$("connect").addEventListener("click", connect);
+$("refresh").addEventListener("click", () => refreshAll());
+$("saveAddr").addEventListener("click", () => { store.set("td_contract", addr()); selected = 0; $("dtitle").textContent="Pick a desk"; $("dabout2").textContent=""; $("counts").textContent=""; $("tickets").textContent=""; $("submitCard").style.display="none"; refreshDesks(); toast("Contract address saved."); });
+
+$("contract").value = store.get("td_contract") || DEFAULT_CONTRACT;
+refreshDesks();
+</script>
+</body>
+</html>
