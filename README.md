@@ -1,5 +1,9 @@
 # TriageDesk app
 
+**Contract source in this repo:** [`triagedesk.py`](triagedesk.py) is the Intelligent Contract (GenVM v0.4) that this app calls: `create_desk`, `submit_ticket`, `triage`, `close_desk` and the read methods. The validator logic is the `triage` method (equivalence principle `prompt_comparative`, with an evidence-must-appear-in-the-ticket check). `index.html` is the app. Deployed at `0x565b939685b2Eee890a50bE892cda6d5dB0191B8` on GenLayer Studio.
+
+
+
 A web app for [TriageDesk](https://github.com/Obitotobi1/triagedesk), an Intelligent Contract on GenLayer (GenVM v0.4). Open a desk for your project, let people send tickets, and have GenLayer validators sort each one into **BUG**, **FEATURE**, **QUESTION** or **SPAM**.
 
 Live app: https://obitotobi1.github.io/triagedesk-app/
